@@ -19,7 +19,7 @@ def _now() -> str:
 
 def _audit(db: sqlite3.Connection, user_id: str, action: str, contact_id: str):
     db.execute(
-        "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?, ?)",
         (secrets.token_urlsafe(16), user_id, action, contact_id, _now()),
     )
 

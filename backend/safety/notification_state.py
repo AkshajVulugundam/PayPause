@@ -24,7 +24,7 @@ ALLOWED_TRANSITIONS: dict[NotificationState, frozenset[NotificationState]] = {
 }
 
 class InvalidNotificationTransition(Exception):
-    #Raised when code tries to make a move that is not allowed.
+    """Raised when code tries to make a move that is not allowed."""
     
 def transition(
         current: NotificationState, 

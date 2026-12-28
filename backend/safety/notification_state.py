@@ -24,26 +24,28 @@ ALLOWED_TRANSITIONS: dict[NotificationState, frozenset[NotificationState]] = {
 }
 
 class InvalidNotificationTransition(Exception):
-    def transition(
-            current: NotificationState, 
-            target: NotificationState,
-            *,
-            payment_state: OverrideState | None = None,
-            receipt_id: str | None = None,
-            ) -> NotificationState:
-        move = f"{current.value} to {target.value}"
+    #Raised when code tries to make a move that is not allowed.
+    
+def transition(
+        current: NotificationState, 
+        target: NotificationState,
+        *,
+        payment_state: OverrideState | None = None,
+        receipt_id: str | None = None,
+        ) -> NotificationState:
+    move = f"{current.value} to {target.value}"
 
-        if target not in ALLOWED_TRANSITIONS[current]:
-            raise InvalidNotificationTransition(f"Cannot move from {move}")
-        
-        if target is NotificationState.QUEUED:
-            if payment_state is None or not is_paid(payment_state):
-                raise InvalidNotificationTransition(
-                    f"Cannot move from {move}: payment is not completed"
-                )
-
-        if target is NotificationState.DELIVERED and not receipt_id:
+    if target not in ALLOWED_TRANSITIONS[current]:
+        raise InvalidNotificationTransition(f"Cannot move from {move}")
+     
+    if target is NotificationState.QUEUED:
+        if payment_state is None or not is_paid(payment_state):
             raise InvalidNotificationTransition(
-                f"Cannot move from {move}: no delivery receipt"
+                f"Cannot move from {move}: payment is not completed"
             )
-        return target
+
+    if target is NotificationState.DELIVERED and not receipt_id:
+        raise InvalidNotificationTransition(
+            f"Cannot move from {move}: no delivery receipt"
+        )
+    return target

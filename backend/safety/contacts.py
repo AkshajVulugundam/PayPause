@@ -155,3 +155,15 @@ def list_contacts(db, user_id: str) -> list[dict]:
          "verified": r[4] is not None, "consented": r[5] is not None}
         for r in rows
     ]
+
+
+def recent_changes(db, user_id: str, limit: int = 5) -> list[dict]:
+    """Change alerts: the latest changes to this user's trusted contacts."""
+    rows = db.execute(
+        "SELECT a.action, c.name, a.created_at FROM audit_events a "
+        "JOIN trusted_contacts c ON c.contact_id = a.subject_id "
+        "WHERE a.user_id = ? AND a.action LIKE 'CONTACT_%' "
+        "ORDER BY a.created_at DESC LIMIT ?",
+        (user_id, limit),
+    ).fetchall()
+    return [{"action": r[0], "name": r[1], "created_at": r[2]} for r in rows]

@@ -70,6 +70,7 @@ def test_guardian_override_history_and_recovery(page):
     button("Verify").click()
     button("They have agreed").click()
     sync_api.expect(people).to_contain_text("Ready")
+    sync_api.expect(people).to_contain_text("Consent recorded")
 
     # A red warning.
     button("Pay", exact=True).click()
@@ -107,6 +108,8 @@ def test_guardian_override_history_and_recovery(page):
     history = page.locator("#view-history")
     sync_api.expect(history).to_contain_text("re***@okdemo")
     sync_api.expect(history).not_to_contain_text("refund.helpdesk")
+    button("Incident summary").click()
+    sync_api.expect(history.locator("textarea")).to_have_value(re.compile("Transaction reference"))
     button("Demo: mark delivered").click()
     sync_api.expect(history).to_contain_text("Delivered")
     sync_api.expect(history.locator('a[href="tel:1930"]')).to_be_visible()

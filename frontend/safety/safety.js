@@ -29,6 +29,7 @@
       demo: "Demo console: pretend to be the payment provider.",
       success: "Success", decline: "Decline", pending: "Pending",
       demoOff: "The demo console is off on this server.",
+      repeated: "You have made several override requests today. Stop and check with someone you trust.",
       DRAFT: "Not submitted yet.",
       REQUEST_RECORDED: "Request recorded. Nothing has been paid.",
       AWAITING_AUTHORIZATION: "Awaiting authorization. Nothing has been paid yet.",
@@ -50,6 +51,7 @@
       demo: "डेमो कंसोल: पेमेंट प्रोवाइडर बनकर जवाब दें।",
       success: "सफल", decline: "अस्वीकार", pending: "लंबित",
       demoOff: "इस सर्वर पर डेमो कंसोल बंद है।",
+      repeated: "आज आपने कई ओवरराइड अनुरोध किए हैं। रुकें और किसी भरोसेमंद व्यक्ति से पूछें।",
       DRAFT: "अभी जमा नहीं किया गया।",
       REQUEST_RECORDED: "अनुरोध दर्ज हुआ। कोई भुगतान नहीं हुआ है।",
       AWAITING_AUTHORIZATION: "अनुमति का इंतज़ार है। अभी कोई भुगतान नहीं हुआ है।",
@@ -71,6 +73,7 @@
       demo: "డెమో కన్సోల్: పేమెంట్ ప్రొవైడర్‌లా సమాధానం ఇవ్వండి.",
       success: "విజయం", decline: "తిరస్కరణ", pending: "పెండింగ్",
       demoOff: "ఈ సర్వర్‌లో డెమో కన్సోల్ ఆఫ్‌లో ఉంది.",
+      repeated: "ఈరోజు మీరు అనేక ఓవర్‌రైడ్ అభ్యర్థనలు చేశారు. ఆగి, మీరు నమ్మే వ్యక్తిని అడగండి.",
       DRAFT: "ఇంకా సమర్పించలేదు.",
       REQUEST_RECORDED: "అభ్యర్థన నమోదైంది. ఏ చెల్లింపు జరగలేదు.",
       AWAITING_AUTHORIZATION: "అనుమతి కోసం వేచి ఉంది. ఇంకా ఏ చెల్లింపు జరగలేదు.",
@@ -114,6 +117,7 @@
       `/v1/emergency-overrides/${encodeURIComponent(view.id)}/${step}`,
       { method: "POST", body });
     view.state = data.state;
+    view.repeated = data.repeated;
   }
 
   async function open(view) {
@@ -121,6 +125,7 @@
       method: "POST", body: { assessment_id: view.assessmentId } });
     view.id = data.override_id;
     view.state = data.state;
+    view.repeated = data.repeated;
   }
 
   async function provider(view, result) {
@@ -163,6 +168,7 @@
     const status = el("p", t(view.state), "status");
     status.setAttribute("role", "status");
     panel.append(el("h2", t("title")), status);
+    if (view.repeated) panel.append(el("p", t("repeated"), "error"));
 
     if (view.state === "DRAFT") {
       const submit = button(t("submit"), (v) => send(v, "submit"));

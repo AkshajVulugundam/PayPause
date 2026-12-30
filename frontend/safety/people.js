@@ -15,6 +15,9 @@
       consent: "They have agreed to receive messages", ready: "Ready", unverified: "Not verified",
       noConsent: "Verified, waiting for consent", change: "Change number or email", save: "Save", remove: "Remove",
       none: "No trusted people yet.",
+      changes: "Recent changes (check that these were you)",
+      CONTACT_ADDED: "Added", CONTACT_VERIFIED: "Verified", CONTACT_CONSENTED: "Consent recorded",
+      CONTACT_CHANGED: "Number or email changed", CONTACT_REVOKED: "Removed",
       ask: "Ask a trusted person to check", share: "Also show them the amount", send: "Ask",
       link: "Simulated message. Open this link as your trusted person:", open: "Open guardian page",
       refresh: "Check for an answer", noReady: "Add and verify someone under Trusted people first.",
@@ -30,6 +33,9 @@
       consent: "वे संदेश पाने के लिए सहमत हैं", ready: "तैयार", unverified: "सत्यापित नहीं",
       noConsent: "सत्यापित, सहमति बाकी", change: "नंबर या ईमेल बदलें", save: "सहेजें", remove: "हटाएँ",
       none: "अभी कोई भरोसेमंद व्यक्ति नहीं है।",
+      changes: "हाल के बदलाव (जाँचें कि ये आपने किए)",
+      CONTACT_ADDED: "जोड़ा गया", CONTACT_VERIFIED: "सत्यापित", CONTACT_CONSENTED: "सहमति दर्ज",
+      CONTACT_CHANGED: "नंबर या ईमेल बदला", CONTACT_REVOKED: "हटाया गया",
       ask: "किसी भरोसेमंद व्यक्ति से जाँच करवाएँ", share: "उन्हें राशि भी दिखाएँ", send: "पूछें",
       link: "सिमुलेटेड संदेश। अपने भरोसेमंद व्यक्ति के रूप में यह लिंक खोलें:", open: "गार्डियन पेज खोलें",
       refresh: "जवाब देखें", noReady: "पहले भरोसेमंद लोग में किसी को जोड़कर सत्यापित करें।",
@@ -45,6 +51,9 @@
       consent: "సందేశాలు పొందడానికి వారు అంగీకరించారు", ready: "సిద్ధం", unverified: "ధృవీకరించలేదు",
       noConsent: "ధృవీకరించారు, అంగీకారం బాకీ", change: "నంబర్ లేదా ఈమెయిల్ మార్చండి", save: "సేవ్ చేయండి", remove: "తొలగించండి",
       none: "ఇంకా నమ్మకమైన వ్యక్తులు ఎవరూ లేరు.",
+      changes: "ఇటీవలి మార్పులు (ఇవి మీరే చేశారని సరిచూసుకోండి)",
+      CONTACT_ADDED: "చేర్చారు", CONTACT_VERIFIED: "ధృవీకరించారు", CONTACT_CONSENTED: "అంగీకారం నమోదైంది",
+      CONTACT_CHANGED: "నంబర్ లేదా ఈమెయిల్ మార్చారు", CONTACT_REVOKED: "తొలగించారు",
       ask: "నమ్మకమైన వ్యక్తిని పరిశీలించమని అడగండి", share: "వారికి మొత్తం కూడా చూపండి", send: "అడగండి",
       link: "సిమ్యులేటెడ్ సందేశం. మీ నమ్మకమైన వ్యక్తిగా ఈ లింక్ తెరవండి:", open: "గార్డియన్ పేజీ తెరవండి",
       refresh: "సమాధానం వచ్చిందేమో చూడండి", noReady: "ముందుగా నమ్మకమైన వ్యక్తులలో ఒకరిని చేర్చి ధృవీకరించండి.",
@@ -136,6 +145,10 @@
 
   async function drawPeople() {
     const contacts = await api("/v1/trusted-contacts");
+    const changes = await api("/v1/trusted-contacts/changes");
+    const log = el("ul");
+    log.append(...changes.map((x) => el("li",
+      `${t(x.action)}: ${x.name} · ${new Date(x.created_at).toLocaleString()}`)));
     const error = el("p", "", "error");
     const name = input(t("name"), { maxLength: 80 });
     const destination = input(t("destination"), { maxLength: 120 });
@@ -154,6 +167,7 @@
         if (reply.demo_code) codes.set(reply.contact_id, reply.demo_code);
         await drawPeople();
       }, ""));
+    if (changes.length) view.append(el("h2", t("changes")), log);
   }
 
   // ---------- Guardian box on RED warnings ----------

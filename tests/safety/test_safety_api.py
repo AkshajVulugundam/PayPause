@@ -130,3 +130,29 @@ def test_demo_console_is_off_by_default(client, user, monkeypatch):
     override = awaiting_override(client, user, assess(client, user)["assessment_id"])
     monkeypatch.delenv("PAYPAUSE_DEMO_CONSOLE")
     post(client, user, f"/demo/provider/{override}", expect=404, result="SUCCESS")
+
+
+def test_contact_change_alerts_are_private(client, user, login):
+    add_contact(client, user)
+    changes = client.get("/v1/trusted-contacts/changes", headers=user).json()
+    assert {c["action"] for c in changes} == {
+        "CONTACT_ADDED", "CONTACT_VERIFIED", "CONTACT_CONSENTED"}
+    other = login("mallory")
+    assert client.get("/v1/trusted-contacts/changes", headers=other).json() == []
+
+
+def test_third_request_is_flagged(client, user):
+    flags = []
+    for _ in range(3):
+        made = post(client, user, "/emergency-overrides",
+                    assessment_id=assess(client, user)["assessment_id"])
+        flags.append(made["repeated"])
+    assert flags == [False, False, True]
+
+
+def test_incident_summary_is_masked_and_owned(client, user, login):
+    reference = awaiting_override(client, user, assess(client, user)["assessment_id"])
+    path = f"/v1/emergency-payments/{reference}/summary"
+    text = client.get(path, headers=user).json()["summary"]
+    assert reference in text and "4999" in text and PAYEE not in text
+    assert client.get(path, headers=login("mallory")).status_code == 404

@@ -8,3 +8,7 @@
 .people button { margin: 4px 8px 4px 0; }
 .guardian-page { max-width: 480px; margin: 24px auto; padding: 0 16px; }
 .ov .error:empty, .people .error:empty { display: none; }
+.records li { margin-bottom: 12px; }
+.records input, .records select { display: block; width: 100%; margin: 4px 0 8px; }
+.records button { margin: 4px 8px 4px 0; }
+.records .error:empty { display: none; }

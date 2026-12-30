@@ -215,8 +215,9 @@
     draw();
   };
 
-  document.head.append(Object.assign(document.createElement("script"),
-    { src: "safety/people.js" }));
+  for (const src of ["safety/people.js", "safety/history.js"]) {
+    document.head.append(Object.assign(document.createElement("script"), { src }));
+  }
 
   // Redraw in the new language when the language button is used.
   new MutationObserver(() => {

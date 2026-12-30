@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+# Only needed to retrain the model; the app runs the saved JSON without it
+scikit-learn>=1.5
+numpy>=1.26

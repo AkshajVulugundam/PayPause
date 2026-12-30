@@ -1,0 +1,29 @@
+{
+  "recovery": {
+    "title": "Act now: recovery steps",
+    "steps": [
+      "Call the cyber financial fraud helpline 1930 as soon as possible.",
+      "Contact your bank or payment app using an official number or app.",
+      "Keep the transaction ID, UTR/RRN number, screenshots and messages.",
+      "File a complaint at https://cybercrime.gov.in/.",
+      "Save the acknowledgement or reference number."
+    ],
+    "evidence": {
+      "transaction_id": "Transaction ID",
+      "utr": "UTR or RRN number",
+      "screenshots": "Screenshots of the payment",
+      "messages": "Messages or chats from the other person",
+      "caller": "Phone numbers, UPI IDs or links they used",
+      "acknowledgement": "Complaint acknowledgement number"
+    },
+    "disclaimer": "Reporting quickly can help, but reversal or recovery is not guaranteed. PayPause does not file any complaint for you.",
+    "summary": {
+      "heading": "Incident summary (please check before using)",
+      "date": "Date and time",
+      "amount": "Amount (Rs.)",
+      "payee": "Recipient",
+      "reference": "Transaction reference",
+      "unknown": "(fill in)"
+    }
+  }
+}

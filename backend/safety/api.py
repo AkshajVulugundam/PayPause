@@ -9,7 +9,9 @@ backend/main.py mounts `router` from here automatically.
 import json
 import os
 import sqlite3
+from datetime import datetime
 from functools import partial
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.routing import APIRoute
@@ -154,6 +156,11 @@ def contact_list(user: CurrentUser = User, db: sqlite3.Connection = Db):
     return contacts.list_contacts(db, user.user_id)
 
 
+@router.get("/trusted-contacts/changes")
+def contact_changes(user: CurrentUser = User, db: sqlite3.Connection = Db):
+    return contacts.recent_changes(db, user.user_id)
+
+
 @router.post("/trusted-contacts", status_code=201)
 def contact_add(body: ContactIn, user: CurrentUser = Writer,
                 db: sqlite3.Connection = Db):
@@ -226,7 +233,8 @@ def guardian_answer(request_id: str, body: AnswerIn, request: Request,
 # ---------- Emergency override ----------
 def _state(db, override_id: str, user_id: str) -> dict:
     state = overrides.get_state(db, override_id, user_id)
-    return {"override_id": override_id, "state": state.value, "simulated": True}
+    return {"override_id": override_id, "state": state.value, "simulated": True,
+            "repeated": overrides.is_repeated(db, user_id)}
 
 
 @router.post("/emergency-overrides", status_code=201)
@@ -351,6 +359,21 @@ def payment_history(
     return _history(db, user.user_id, status=status, risk_level=risk_level,
                     playbook=playbook, date_from=date_from, date_to=date_to,
                     page=page)
+
+
+@router.get("/emergency-payments/{reference}/summary")
+def incident_summary(reference: str, language: str = "en",
+                     user: CurrentUser = User, db: sqlite3.Connection = Db):
+    """Text the user can check and copy. Nothing is filed or sent."""
+    for record in _history(db, user.user_id, page_size=None):
+        if record["reference"] == reference:
+            when = datetime.fromisoformat(record["created_at"]).astimezone(
+                ZoneInfo("Asia/Kolkata"))
+            return {"summary": recovery.build_summary(
+                language, date=when.strftime("%d-%m-%Y %H:%M IST"),
+                amount=record["amount"], masked_payee=record["masked_payee"],
+                reference=reference)}
+    raise AppError(404, "Record not found")
 
 
 def _download(content, media_type: str, filename: str) -> Response:

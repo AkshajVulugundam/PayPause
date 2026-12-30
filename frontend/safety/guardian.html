@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- What the trusted person sees. Project path: frontend/safety/guardian.html
+     Owner: Member 2 (Workstream B). No login: the link is the key. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>PayPause: please check a payment</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="safety.css">
+</head>
+<body>
+  <main class="guardian-page card">
+    <p>DEMO MODE: no real payment or message is involved.</p>
+    <button id="lang" class="ghost" type="button">हिन्दी</button>
+    <h1 id="title"></h1>
+    <p id="details"></p>
+    <p id="advice"></p>
+    <div>
+      <button id="talk" type="button"></button>
+      <button id="cannot" type="button" class="secondary"></button>
+    </div>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="guardian.js"></script>
+</body>
+</html>

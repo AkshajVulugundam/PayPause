@@ -25,11 +25,18 @@
   <p id="error" class="error" role="alert" hidden></p>
 
   <main>
-    <section id="view-auth" class="card narrow">
+    <section id="view-auth" class="auth">
+      <div class="hero">
+        <div class="orb" aria-hidden="true"><i></i><i></i></div>
+        <p class="headline" data-i18n="heroTitle">Stop the scam before you pay.</p>
+        <p data-i18n="heroText">Check any UPI ID and see the risk, with the reasons, in seconds.</p>
+        <ul class="lights"><li class="g" data-i18n="GREEN">Low risk</li><li class="a" data-i18n="AMBER">Medium risk</li><li class="r" data-i18n="RED">High risk</li></ul>
+      </div>
+      <div class="card">
       <h1 data-i18n="signIn">Sign in</h1>
       <form id="auth-form">
-        <label><span data-i18n="username">Username</span>
-          <input name="username" required minlength="3" maxlength="32" autocomplete="username"></label>
+        <label><span data-i18n="username">Username (not an email)</span>
+          <input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" title="3 to 32 letters, numbers, _ . or - (not an email address)" placeholder="e.g. hello1" autocomplete="username"></label>
         <label><span data-i18n="password">Password (8 or more characters)</span>
           <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password"></label>
         <div class="row">
@@ -37,6 +44,7 @@
           <button type="submit" value="register" class="secondary" data-i18n="register">Create account</button>
         </div>
       </form>
+      </div>
     </section>
 
     <section id="view-pay" class="card narrow" hidden>

@@ -1,126 +1,212 @@
-import hashlib
-import hmac
-import os
+
+"""Trusted Guardian: create a "please check this payment" request and answer it.
+
+Delivery is SIMULATED. Nothing here can approve, unlock or block a payment.
+
+Project path: backend/safety/guardian.py
+Owner: Member 2 (Workstream B)
+"""
+
 import secrets
 import sqlite3
+from collections.abc import Callable
 from datetime import datetime, timezone
 
-# Without PAYPAUSE_SECRET set, codes change every time the app restarts.
-SECRET = os.environ.get("PAYPAUSE_SECRET", secrets.token_hex(32)).encode()
+from backend.safety.contacts import notifiable_contacts
+from backend.safety.guardian_state import (
+    GuardianState,
+    InvalidGuardianTransition,
+    current_state,
+    respond,
+)
 
 
-class ContactError(Exception):
-    """A contact action that is not allowed."""
+class GuardianError(Exception):
+    """A guardian action that is not allowed."""
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
-def _audit(db: sqlite3.Connection, user_id: str, action: str, contact_id: str):
+def _audit(db, user_id: str, action: str, request_id: str):
     db.execute(
         "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?)",
-        (secrets.token_urlsafe(16), user_id, action, contact_id, _now()),
+        (
+            secrets.token_urlsafe(16),
+            user_id,
+            action,
+            request_id,
+            _now().isoformat(),
+        ),
     )
 
 
-def _get(db: sqlite3.Connection, user_id: str, contact_id: str):
+def _load(db: sqlite3.Connection, request_id: str):
     row = db.execute(
-        "SELECT verified_at, consented_at FROM trusted_contacts "
-        "WHERE contact_id = ? AND user_id = ? AND revoked_at IS NULL",
-        (contact_id, user_id),
+        "SELECT g.state, g.created_at, g.amount, g.masked_payee, c.user_id "
+        "FROM guardian_requests g JOIN trusted_contacts c USING (contact_id) "
+        "WHERE g.request_id = ?",
+        (request_id,),
     ).fetchone()
+
     if row is None:
-        raise ContactError("Contact not found")
-    return row
+        raise GuardianError("Request not found")
+
+    state, created_at, amount, payee, user_id = row
+
+    try:
+        created = datetime.fromisoformat(created_at)
+    except (TypeError, ValueError):
+        raise GuardianError("Invalid request creation timestamp") from None
+
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+
+    return GuardianState(state), created, amount, payee, user_id
 
 
-def verification_code(contact_id: str, destination: str) -> str:
-    """The 6-digit code the demo shows in place of a real message."""
-    message = f"{contact_id}|{destination}".encode()
-    digest = hmac.new(SECRET, message, hashlib.sha256).hexdigest()
-    return f"{int(digest, 16) % 1_000_000:06d}"
+def _expire_if_needed(
+    db: sqlite3.Connection,
+    request_id: str,
+    state: GuardianState,
+    created: datetime,
+    user_id: str,
+) -> GuardianState:
+    """Persist expiration when a pending request has passed its lifetime."""
+
+    effective_state = current_state(state, created)
+
+    if state is not GuardianState.PENDING:
+        return state
+
+    if effective_state is not GuardianState.EXPIRED:
+        return state
+
+    with db:
+        changed = db.execute(
+            "UPDATE guardian_requests SET state = ? "
+            "WHERE request_id = ? AND state = ?",
+            (
+                GuardianState.EXPIRED.value,
+                request_id,
+                GuardianState.PENDING.value,
+            ),
+        ).rowcount
+
+        if changed:
+            _audit(db, user_id, "GUARDIAN_EXPIRED", request_id)
+            return GuardianState.EXPIRED
+
+    # Another operation may have changed the request concurrently.
+    latest_state, latest_created, _, _, _ = _load(db, request_id)
+
+    return current_state(latest_state, latest_created)
 
 
-def add_contact(db, user_id: str, name: str, channel: str, destination: str) -> str:
-    if channel not in ("SMS", "PUSH", "EMAIL"):
-        raise ContactError("Channel must be SMS, PUSH or EMAIL")
-    if not name.strip() or not destination.strip():
-        raise ContactError("Name and destination are required")
+def create_request(
+    db,
+    user_id: str,
+    contact_id: str,
+    assessment: dict,
+    payee_vpa: str,
+    mask_vpa: Callable[[str], str],
+    amount: float | None = None,
+) -> str:
+    """Ask a trusted contact to check a high-risk payment.
 
-    contact_id = secrets.token_urlsafe(16)
-    with db:  # saves both rows together, or neither
-        db.execute(
-            "INSERT INTO trusted_contacts (contact_id, user_id, name, channel, "
-            "destination, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (contact_id, user_id, name.strip(), channel, destination.strip(), _now()),
-        )
-        _audit(db, user_id, "CONTACT_ADDED", contact_id)
-    return contact_id
+    Returns a long random ID, used as the guardian's private link.
+    """
 
+    if assessment["risk_level"] != "RED":
+        raise GuardianError("Guardian is offered only for high-risk payments")
 
-def verify_contact(db, user_id: str, contact_id: str, code: str) -> None:
-    _get(db, user_id, contact_id)
-    destination = db.execute(
-        "SELECT destination FROM trusted_contacts WHERE contact_id = ?",
-        (contact_id,),
-    ).fetchone()[0]
-    expected = verification_code(contact_id, destination)
-    if not hmac.compare_digest(expected.encode(), code.encode()):
-        raise ContactError("Wrong verification code")
+    if contact_id not in notifiable_contacts(db, user_id):
+        raise GuardianError("Contact is not verified and consented")
+
+    request_id = secrets.token_urlsafe(32)
+
     with db:
         db.execute(
-            "UPDATE trusted_contacts SET verified_at = ? WHERE contact_id = ?",
-            (_now(), contact_id),
+            "INSERT INTO guardian_requests (request_id, assessment_id, contact_id, "
+            "amount, masked_payee, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                request_id,
+                assessment["assessment_id"],
+                contact_id,
+                amount,
+                mask_vpa(payee_vpa),
+                _now().isoformat(),
+            ),
         )
-        _audit(db, user_id, "CONTACT_VERIFIED", contact_id)
+
+        _audit(db, user_id, "GUARDIAN_REQUESTED", request_id)
+
+    return request_id
 
 
-def record_consent(db, user_id: str, contact_id: str) -> None:
-    verified_at, _ = _get(db, user_id, contact_id)
-    if verified_at is None:
-        raise ContactError("Verify the contact before recording consent")
+def view_request(db, request_id: str) -> dict:
+    """Everything the guardian page may show, and nothing more."""
+
+    state, created, amount, payee, user_id = _load(db, request_id)
+
+    state = _expire_if_needed(
+        db,
+        request_id,
+        state,
+        created,
+        user_id,
+    )
+
+    return {
+        "state": state.value,
+        "amount": amount,
+        "masked_payee": payee,
+        "advice": (
+            "Contact them directly. Do not approve or transfer money "
+            "on their behalf."
+        ),
+    }
+
+
+def answer_request(db, request_id: str, action: str) -> str:
+    """Record TALK_TO_ME or CANNOT_VERIFY. Returns the new state."""
+
+    state, created, _, _, user_id = _load(db, request_id)
+
+    state = _expire_if_needed(
+        db,
+        request_id,
+        state,
+        created,
+        user_id,
+    )
+
+    try:
+        action_state = GuardianState(action)
+    except ValueError:
+        raise GuardianError("Unknown action") from None
+
+    try:
+        new_state = respond(state, action_state, created)
+
+    except InvalidGuardianTransition as error:
+        raise GuardianError(str(error)) from None
+
     with db:
-        db.execute(
-            "UPDATE trusted_contacts SET consented_at = ? WHERE contact_id = ?",
-            (_now(), contact_id),
-        )
-        _audit(db, user_id, "CONTACT_CONSENTED", contact_id)
+        changed = db.execute(
+            "UPDATE guardian_requests SET state = ?, responded_at = ? "
+            "WHERE request_id = ? AND state = 'PENDING'",
+            (
+                new_state.value,
+                _now().isoformat(),
+                request_id,
+            ),
+        ).rowcount
 
+        if not changed:
+            raise GuardianError("Request is already closed")
 
-def change_destination(db, user_id: str, contact_id: str, destination: str) -> None:
-    _get(db, user_id, contact_id)
-    if not destination.strip():
-        raise ContactError("Destination is required")
-    with db:
-        db.execute(
-            "UPDATE trusted_contacts SET destination = ?, verified_at = NULL, "
-            "consented_at = NULL WHERE contact_id = ?",
-            (destination.strip(), contact_id),
-        )
-        _audit(db, user_id, "CONTACT_CHANGED", contact_id)
+        _audit(db, user_id, f"GUARDIAN_{new_state.value}", request_id)
 
-
-def revoke_contact(db, user_id: str, contact_id: str) -> None:
-    _get(db, user_id, contact_id)
-    with db:
-        db.execute(
-            "UPDATE trusted_contacts SET revoked_at = ? WHERE contact_id = ?",
-            (_now(), contact_id),
-        )
-        db.execute(
-            "UPDATE guardian_requests SET state = 'EXPIRED' "
-            "WHERE contact_id = ? AND state = 'PENDING'",
-            (contact_id,),
-        )
-        _audit(db, user_id, "CONTACT_REVOKED", contact_id)
-
-
-def notifiable_contacts(db, user_id: str) -> list[str]:
-    rows = db.execute(
-        "SELECT contact_id FROM trusted_contacts WHERE user_id = ? "
-        "AND verified_at IS NOT NULL AND consented_at IS NOT NULL "
-        "AND revoked_at IS NULL",
-        (user_id,),
-    ).fetchall()
-    return [row[0] for row in rows]
+    return new_state.value

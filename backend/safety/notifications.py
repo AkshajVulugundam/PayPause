@@ -14,8 +14,8 @@ MESSAGE = (
     "emergency payment. Please contact them directly if you are concerned."
 )
 
-MAX_RETRIES = 3  # proposed number
-
+MAX_RETRIES = 3 # proposed number
+MAX_RECEIPT_AGE_SECONDS = 300  # 5 minutes
 
 class NotificationError(Exception):
     """A notification action that is not allowed."""
@@ -108,7 +108,18 @@ def make_receipt(notification_id: str, delivered: bool) -> dict:
 
 
 def apply_receipt(db, receipt: dict) -> str:
-    """Accept only a genuine receipt. Returns DELIVERED or FAILED."""
+    """Accept only a genuine and recent receipt."""
+
+    timestamp = receipt.get("timestamp")
+
+    # Check that the timestamp is a valid number.
+    if not isinstance(timestamp, str) or not timestamp.isdigit():
+        raise NotificationError("Receipt timestamp is invalid")
+
+    # Reject receipts older than 5 minutes or too far in the future.
+    if abs(time.time() - int(timestamp)) > MAX_RECEIPT_AGE_SECONDS:
+        raise NotificationError("Receipt is too old")
+
     body = "|".join(
         (receipt["notification_id"], receipt["receipt_id"], receipt["status"])
     ).encode()

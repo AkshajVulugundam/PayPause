@@ -2,9 +2,10 @@
 // Core interface strings. Safety-page translations belong to Member 2.
 window.I18N = {
   en: {
+    heroTitle: "Stop the scam before you pay.", heroText: "Check any UPI ID and see the risk, with the reasons, in seconds.",
     tagline: "Pause. Understand. Then pay.",
     simulated: "Demo only: every payment and provider is simulated. No money moves.",
-    signIn: "Sign in", signOut: "Sign out", register: "Create account", username: "Username",
+    signIn: "Sign in", signOut: "Sign out", register: "Create account", username: "Username (not an email)",
     password: "Password (8 or more characters)",
     navPay: "Pay", navSim: "Scenarios", navReport: "Report", navOps: "Operations",
     payTitle: "Check a payment", vpa: "UPI ID of the payee", payeeName: "Payee name (optional)",
@@ -37,9 +38,10 @@ window.I18N = {
     reject: "Reject", network: "Could not reach the server.",
   },
   hi: {
+    heroTitle: "भुगतान से पहले ठगी रोकें।", heroText: "किसी भी UPI ID को जाँचें और कुछ ही सेकंड में जोखिम और उसके कारण देखें।",
     tagline: "रुकें। समझें। फिर भुगतान करें।",
     simulated: "केवल डेमो: हर भुगतान और प्रदाता नकली (सिम्युलेटेड) है। पैसा नहीं कटता।",
-    signIn: "साइन इन", signOut: "साइन आउट", register: "खाता बनाएँ", username: "उपयोगकर्ता नाम",
+    signIn: "साइन इन", signOut: "साइन आउट", register: "खाता बनाएँ", username: "उपयोगकर्ता नाम (ईमेल नहीं)",
     password: "पासवर्ड (8 या अधिक अक्षर)",
     navPay: "भुगतान", navSim: "परिदृश्य", navReport: "रिपोर्ट", navOps: "संचालन",
     payTitle: "भुगतान जाँचें", vpa: "प्राप्तकर्ता की UPI ID", payeeName: "प्राप्तकर्ता का नाम (वैकल्पिक)",

@@ -1,4 +1,4 @@
-.ov { border: 2px solid #b26a00; border-radius: 8px; padding: 12px; margin-top: 16px; }
+.ov { background: #fff6da; border: 2px solid var(--amber); border-radius: 18px; padding: 18px; margin-top: 18px; }
 .ov label { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; }
 .ov label input { width: auto; margin-top: 4px; }
 .ov button { margin: 4px 8px 4px 0; }
@@ -9,7 +9,9 @@
 .guardian-page { max-width: 480px; margin: 24px auto; padding: 0 16px; }
 .ov .error:empty, .people .error:empty { display: none; }
 .records li { margin-bottom: 12px; }
-.records input, .records select { display: block; width: 100%; margin: 4px 0 8px; }
+.records input, .records select { margin: 4px 0 8px; }
+.records > div:has(select) { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; margin-bottom: 18px; }
+.records > div:has(select) > * { margin-bottom: 0; }
 .records button { margin: 4px 8px 4px 0; }
 .records .error:empty { display: none; }
 .records textarea { display: block; width: 100%; }

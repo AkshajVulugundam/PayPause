@@ -1,3 +1,11 @@
+"""Trusted contacts: add, verify, consent, change and revoke.
+
+Verification is SIMULATED: no real SMS or email is sent.
+
+Project path: backend/safety/contacts.py
+Owner: Member 2 (Workstream B)
+"""
+
 import hashlib
 import hmac
 import os
@@ -19,7 +27,7 @@ def _now() -> str:
 
 def _audit(db: sqlite3.Connection, user_id: str, action: str, contact_id: str):
     db.execute(
-        "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?)",
         (secrets.token_urlsafe(16), user_id, action, contact_id, _now()),
     )
 
@@ -131,3 +139,19 @@ def notifiable_contacts(db, user_id: str) -> list[str]:
         (user_id,),
     ).fetchall()
     return [row[0] for row in rows]
+
+
+def list_contacts(db, user_id: str) -> list[dict]:
+    """This user's current contacts, for the settings screen."""
+    rows = db.execute(
+        "SELECT contact_id, name, channel, destination, verified_at, consented_at "
+        "FROM trusted_contacts WHERE user_id = ? AND revoked_at IS NULL "
+        "ORDER BY created_at",
+        (user_id,),
+    ).fetchall()
+    return [
+        {"contact_id": r[0], "name": r[1], "channel": r[2],
+         "destination_end": r[3][-4:],  # only the last 4 characters
+         "verified": r[4] is not None, "consented": r[5] is not None}
+        for r in rows
+    ]
